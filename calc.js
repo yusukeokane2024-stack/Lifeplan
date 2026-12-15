@@ -319,8 +319,10 @@
         }
       }
 
+      // ライフイベント: 1回だけ(その年齢)と、毎年(開始年齢から終了年齢まで。空欄=退職まで。金額は物価上昇をかけない)
       const events = p.events.filter(e => e.age === age);
-      const eventCost = events.reduce((s, e) => s + e.amount, 0) + moveCash + riskCash + riskCost;
+      const yearly = p.events.filter(e => e.repeat === "yearly" && age >= e.age && age <= (e.until > 0 ? e.until : p.retireAge - 1));
+      const eventCost = yearly.reduce((s, e) => s + e.amount, 0) + events.filter(e => e.repeat !== "yearly").reduce((s, e) => s + e.amount, 0) + moveCash + riskCash + riskCost;
       // 運用益(年初の残高に対して)→ 積立(年末に積み増し)→ 収支の余り/不足を口座に反映
       let invest = 0;
       for (const x of buckets) if (x.amount > 0) { const i = x.amount * x.rate / 100; x.amount += i; invest += i; }

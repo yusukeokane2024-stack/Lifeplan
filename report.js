@@ -278,7 +278,7 @@ function buildReport() {
   }) }));
   if (S.children.length) cards.push(rpCard("子どもの費用", rpTable(["子ども", "進路", "総額(目安)"], S.children.map((c, i) => [esc(c.name || "子ども"), esc(LifePlan.EDU_COURSES[c.course]?.label || ""), rpMoney(perChild[i].vals.reduce((t, v) => t + v, 0))]), { align: ["", "", "n"] }) +
     `<p class="rp-note">養育費(1人あたり年${LifePlan.childCostOf(S)}万円・0〜21歳${S.childFoodInLiving ? "。食費は生活費に含む" : ""})と、進路に応じた学費の目安の合計です。${S.childLeaveCut > 0 ? `子どもが全員独立したあとは、生活費を${S.childLeaveCut}%減らして計算しています。` : ""}${S.childAllowance ? "児童手当(0〜2歳 月1.5万円・3歳〜高校生年代 月1万円・第3子以降 月3万円の目安)を収入に含めています。" : ""}</p>`));
-  if (S.events.length) cards.push(rpCard("ライフイベント", rpTable(["年齢", "内容", "金額"], S.events.map(e => [`${e.age}歳`, esc(e.name), e.amount >= 0 ? `-${rpMoney(e.amount)}` : `+${rpMoney(-e.amount)}`]), { align: ["c", "", "n"] })));
+  if (S.events.length) cards.push(rpCard("ライフイベント", rpTable(["年齢", "内容", "金額"], S.events.map(e => [e.repeat === "yearly" ? `${e.age}〜${e.until > 0 ? e.until : S.retireAge - 1}歳(毎年)` : `${e.age}歳`, esc(e.name), e.amount >= 0 ? `-${rpMoney(e.amount)}` : `+${rpMoney(-e.amount)}`]), { align: ["c", "", "n"] })));
 
   const inputPages = [];
   const newInputPage = () => {

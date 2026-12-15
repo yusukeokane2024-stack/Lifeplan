@@ -55,7 +55,7 @@ function merge(s) {
   out.incomeChanges = (Array.isArray(s.incomeChanges) ? s.incomeChanges : []).map(c => ({ kind: "", months: 12, ...c }));
   out.cars = Array.isArray(s.cars) ? s.cars : [];
   out.moves = Array.isArray(s.moves) ? s.moves : [];
-  out.events = Array.isArray(s.events) ? s.events : d.events;
+  out.events = (Array.isArray(s.events) ? s.events : d.events).map(e => ({ repeat: "", until: 0, ...e }));
   out.living = out.livingItems.reduce((t, it) => t + it.monthly, 0) * 12; // 年間生活費は月額の合計から算出
   return out;
 }
@@ -238,6 +238,8 @@ const EVENT_FIELDS = [
   { key: "name", type: "text" },
   { key: "age", type: "number", label: "年齢", min: 0, resort: true },
   { key: "amount", type: "number", label: "金額(万円・収入は負の数)", signed: true },
+  { key: "repeat", type: "select", label: "回数", resort: true, options: [["", "1回だけ"], ["yearly", "毎年(旅行・帰省など)"]] },
+  { key: "until", type: "number", label: "終わる年齢(空欄=退職まで)", placeholder: "空欄", blank: true, min: 0, show: e => e.repeat === "yearly" },
 ];
 function refresh() { renderLiving(); renderLists(); update(); }
 
@@ -598,7 +600,7 @@ $("debtForm").addEventListener("submit", ev => {
 });
 $("eventForm").addEventListener("submit", ev => {
   ev.preventDefault();
-  state.events.push({ name: $("evName").value.trim(), age: parseInt($("evAge").value, 10), amount: parseFloat($("evAmount").value) });
+  state.events.push({ name: $("evName").value.trim(), age: parseInt($("evAge").value, 10), amount: parseFloat($("evAmount").value), repeat: "", until: 0 });
   ev.target.reset(); refresh();
 });
 $("reset").onclick = () => { if (confirm("このプランの入力内容を初期値に戻します。よろしいですか?")) { state = merge(null); writeInputs(); refresh(); } };
