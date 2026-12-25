@@ -21,7 +21,7 @@ const DEFAULTS = {
     ownMode: "auto", ownBorrow: 3000, ownBorrowYear: new Date().getFullYear() - 5, ownTerm: 35,
     ownLoan: 2500, ownRate: 1.2, ownYears: 25, ownMgmt: 2, ownTax: 12, ownRepair: 20,
     ownPair: false, ownBorrow2: 2000, ownBorrowYear2: new Date().getFullYear() - 5, ownTerm2: 35, ownRate2: 1.2, ownLoan2: 1500, ownYears2: 25,
-    pair: false, pairRatio: 50, hlc: "", hlcKid: "" },
+    pair: false, pairRatio: 50, hlc: "", hlcKid: "", ownHlc: "", ownHlcKid: "" },
   policies: [],
   protection: { funeral: 200, livingRatio: 75, disabilityLossRate: 100, disabilityMedical: 10, disabilityYears: 0, disabilityPension: true, dankin: true, loanHolder: "me" },
   riskView: { who: "me", type: "death", age: 0, ageSp: 0 }, // age=本人、ageSp=配偶者(0=現在の年齢)
@@ -507,6 +507,9 @@ function update() {
   const h = state.housing;
   const balMode = h.ownMode === "balance", pairOn = !!h.ownPair && state.spouse.enabled;
   $("ownAuto").style.display = balMode ? "none" : "";
+  $("ownHlc").style.display = balMode ? "none" : "";
+  $("ownHlcHint").style.display = balMode ? "" : "none";
+  $("ownHlcKidLabel").style.display = h.ownHlc ? "" : "none";
   $("ownBal").style.display = balMode ? "" : "none";
   $("ownPairCheck").style.display = state.spouse.enabled ? "" : "none";
   $("ownPair2").style.display = pairOn ? "" : "none";

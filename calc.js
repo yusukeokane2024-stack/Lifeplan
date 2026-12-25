@@ -135,10 +135,11 @@
       const mode = h.ownMode === "auto" ? "auto" : "balance";
       const st = loanStatus({ mode, borrow: h.ownBorrow, borrowYear: h.ownBorrowYear, term: h.ownTerm, rate: h.ownRate, balance: h.ownLoan, years: h.ownYears }, nowYear);
       // 返済開始を「いまから k 年前」に置くことで、返済済みの年数がそのまま売却時の残債計算に使える
-      cur = { kind: "own", loans: [mkLoan(st, h.ownRate, holder1)], upkeep: h.ownMgmt * 12 + h.ownTax + h.ownRepair, parking: h.parking || 0 };
+      const ownHl = mode === "auto" ? hlcOf(h.ownHlc, h.ownHlcKid) : null;
+      cur = { kind: "own", loans: [{ ...mkLoan(st, h.ownRate, holder1), hlc: ownHl }], upkeep: h.ownMgmt * 12 + h.ownTax + h.ownRepair, parking: h.parking || 0 };
       if (h.ownPair && sp) {
         const st2 = loanStatus({ mode, borrow: h.ownBorrow2, borrowYear: h.ownBorrowYear2, term: h.ownTerm2, rate: h.ownRate2, balance: h.ownLoan2, years: h.ownYears2 }, nowYear);
-        cur.loans.push(mkLoan(st2, h.ownRate2, holder2));
+        cur.loans.push({ ...mkLoan(st2, h.ownRate2, holder2), hlc: ownHl });
       }
     }
     // 住み替え: 「将来購入する」(従来の設定)も、最初の住み替えとして扱う

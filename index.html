@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=56">
-<link rel="stylesheet" href="report.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="report.css?v=57">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4f6df5">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -339,6 +339,12 @@
           </div>
         </div>
 
+        <div class="grid" id="ownHlc">
+          <label>住宅ローン控除(適用中の場合)<select data-k="housing.ownHlc"><option value="">使わない</option><option value="cert">新築・認定住宅(長期優良・低炭素)</option><option value="zeh">新築・ZEH水準</option><option value="eco">新築・省エネ基準適合</option><option value="used">中古(10年)</option></select></label>
+          <label id="ownHlcKidLabel">子育て・若者夫婦世帯(限度額が上がる)<select data-k="housing.ownHlcKid"><option value="">いいえ</option><option value="1">はい</option></select></label>
+        </div>
+        <p class="hint" id="ownHlcHint">控除は「借入時の条件から自動計算」のときだけ使えます(借入した年から数えます)。</p>
+
         <h3 class="sub">維持費(住まい全体・ローンとは別)</h3>
         <div class="grid">
           <label>管理費・修繕積立金(月額・戸建ては0)<input type="number" data-k="housing.ownMgmt" step="0.5"></label>
@@ -427,13 +433,13 @@
     <p class="hint">税金・社会保険料・年金制度の詳細は考慮していない概算です。収入は手取り額で入力してください。</p>
   </section>
 </main>
-<script src="config.js?v=56"></script>
-<script src="calc.js?v=56"></script>
-<script src="app.js?v=56"></script>
-<script src="wizard.js?v=56"></script>
-<script src="profiles.js?v=56"></script>
-<script src="sync.js?v=56"></script>
-<script src="report.js?v=56"></script>
+<script src="config.js?v=57"></script>
+<script src="calc.js?v=57"></script>
+<script src="app.js?v=57"></script>
+<script src="wizard.js?v=57"></script>
+<script src="profiles.js?v=57"></script>
+<script src="sync.js?v=57"></script>
+<script src="report.js?v=57"></script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
