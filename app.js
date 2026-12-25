@@ -21,7 +21,7 @@ const DEFAULTS = {
     ownMode: "auto", ownBorrow: 3000, ownBorrowYear: new Date().getFullYear() - 5, ownTerm: 35,
     ownLoan: 2500, ownRate: 1.2, ownYears: 25, ownMgmt: 2, ownTax: 12, ownRepair: 20,
     ownPair: false, ownBorrow2: 2000, ownBorrowYear2: new Date().getFullYear() - 5, ownTerm2: 35, ownRate2: 1.2, ownLoan2: 1500, ownYears2: 25,
-    pair: false, pairRatio: 50 },
+    pair: false, pairRatio: 50, hlc: "", hlcKid: "" },
   policies: [],
   protection: { funeral: 200, livingRatio: 75, disabilityLossRate: 100, disabilityMedical: 10, disabilityYears: 0, disabilityPension: true, dankin: true, loanHolder: "me" },
   riskView: { who: "me", type: "death", age: 0, ageSp: 0 }, // age=本人、ageSp=配偶者(0=現在の年齢)
@@ -217,6 +217,7 @@ const INCOME_FIELDS = [
   { key: "income", type: "number", label: "変化後の年間手取り(万円)", step: "10", min: 0, show: c => c.kind !== "leave" },
   { key: "raise", type: "number", label: "その後の昇給率(%/年)", step: "0.1", signed: true, show: c => c.kind !== "leave" },
 ];
+const HLC_OPTIONS = [["", "使わない"], ["cert", "新築・認定住宅(長期優良・低炭素)"], ["zeh", "新築・ZEH水準"], ["eco", "新築・省エネ基準適合"], ["used", "中古(10年)"]];
 const MOVE_FIELDS = [
   { key: "name", type: "text" },
   { key: "age", type: "number", label: "住み替える年齢", min: 0, resort: true },
@@ -230,6 +231,8 @@ const MOVE_FIELDS = [
   { key: "rate", type: "number", label: "ローン金利(%/年)", step: "0.1", show: m => m.type === "buy" },
   { key: "years", type: "number", label: "返済年数", min: 1, show: m => m.type === "buy" },
   { key: "upkeep", type: "number", label: "管理・修繕・税(年額)", step: "5", min: 0, show: m => m.type === "buy" },
+  { key: "hlc", type: "select", label: "住宅ローン控除", show: m => m.type === "buy", options: HLC_OPTIONS },
+  { key: "hlcKid", type: "select", label: "子育て・若者夫婦世帯(控除の限度額が上がる)", show: m => m.type === "buy" && m.hlc, options: [["", "いいえ"], ["1", "はい"]] },
   { key: "parking", type: "number", label: "新居の駐車場代(月額)", step: "0.5", min: 0, full: true },
   { key: "salePrice", type: "number", label: "旧居の売却価格(いま持ち家の場合)", step: "100", min: 0, full: true },
   { key: "sellCost", type: "number", label: "売却にかかる費用(仲介手数料など)", step: "10", min: 0, full: true },
@@ -324,7 +327,7 @@ function renderVerdict(r) {
 
 const COLS = [
   ["年齢", r => r.age], ["配偶者年齢", r => r.spouseAge ?? ""],
-  ["本人給与", r => r.salary], ["配偶者給与", r => r.spouseSalary], ["年金(手取り)", r => r.pension], ["遺族・障害年金", r => r.benefit, true], ["保険の給付", r => r.insIncome, true], ["児童手当", r => r.allowance, true],
+  ["本人給与", r => r.salary], ["配偶者給与", r => r.spouseSalary], ["年金(手取り)", r => r.pension], ["遺族・障害年金", r => r.benefit, true], ["保険の給付", r => r.insIncome, true], ["児童手当", r => r.allowance, true], ["住宅ローン控除", r => r.hlc, true],
   ["退職金", r => r.severance], ["収入合計", r => r.incomeTotal],
   ["生活費", r => r.living], ["住居費", r => r.housing], ["子ども費用", r => r.child], ["ローン返済", r => r.debt],
   ["イベント等", r => r.eventCost], ["車の費用", r => r.car, true], ["保険料", r => r.insurance, true], ["支出合計", r => r.outgoTotal],
@@ -498,6 +501,7 @@ function update() {
   }
   const ht = state.housing.type;
   $("buyFields").style.display = ht === "buy" ? "" : "none";
+  $("hlcKidLabel").style.display = state.housing.hlc ? "" : "none";
   $("ownFields").style.display = ht === "own" ? "" : "none";
   $("rentLabel").style.display = ht === "own" ? "none" : "";
   const h = state.housing;

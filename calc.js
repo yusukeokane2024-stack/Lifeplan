@@ -104,6 +104,23 @@
     return { principal: bal, term: years, k: 0, balance: bal, remaining: years, payment: annualPayment(bal, rate, years) };
   }
 
+  // 住宅ローン控除(目安): 年末のローン残高×0.7%を、新築は13年・中古は10年、所得税・住民税から差し引く。
+  // 借入限度額は2024〜25年入居の目安(子育て世帯・若者夫婦世帯は上乗せ)。
+  const HLC = { cert: [4500, 5000, 13], zeh: [3500, 4500, 13], eco: [3000, 4000, 13], used: [2000, 2000, 10] };
+  function hlcOf(kind, kid) { const t = HLC[kind]; return t ? { limit: kid ? t[1] : t[0], years: t[2] } : null; }
+  // 手取りから、所得税+住民税のうち住宅ローン控除で戻せる上限(万円/年)をおおまかに推定する
+  function hlcTaxCap(net) {
+    const g = net / 0.8; // 手取り率8割として額面を推定
+    if (!(g > 0)) return 0;
+    const kyu = g <= 162.5 ? 55 : g <= 180 ? g * 0.4 - 10 : g <= 360 ? g * 0.3 + 8 : g <= 660 ? g * 0.2 + 44 : g <= 850 ? g * 0.1 + 110 : 195;
+    const base = g - kyu - g * 0.15;
+    const ti = Math.max(0, base - 48), tr = Math.max(0, base - 43);
+    const br = [[195, .05, 0], [330, .1, 9.75], [695, .2, 42.75], [900, .23, 63.6], [1800, .33, 153.6], [4000, .4, 279.6], [Infinity, .45, 479.6]];
+    const [, r, d] = br.find(b => ti <= b[0]);
+    const incomeTax = (ti * r - d) * 1.021;
+    return incomeTax + Math.min(tr * 0.1, 9.75, ti * 0.05 * 1) ;
+  }
+
   function simulate(p) {
     const sp = p.spouse && p.spouse.enabled ? p.spouse : null;
     const h = p.housing;
@@ -126,7 +143,7 @@
     }
     // 住み替え: 「将来購入する」(従来の設定)も、最初の住み替えとして扱う
     const moves = [];
-    if (h.type === "buy") moves.push({ age: h.buyAge, name: "住宅購入", type: "buy", price: h.price, down: h.down, closing: h.closing, rate: h.rate, years: h.years, upkeep: h.upkeep, salePrice: 0, sellCost: 0, parking: h.buyParking || 0, loanKind: h.pair ? "pair" : "single", pairRatio: h.pairRatio });
+    if (h.type === "buy") moves.push({ age: h.buyAge, name: "住宅購入", type: "buy", price: h.price, down: h.down, closing: h.closing, rate: h.rate, years: h.years, upkeep: h.upkeep, salePrice: 0, sellCost: 0, parking: h.buyParking || 0, hlc: h.hlc, hlcKid: h.hlcKid, loanKind: h.pair ? "pair" : "single", pairRatio: h.pairRatio });
     for (const m of Array.isArray(p.moves) ? p.moves : []) moves.push({ name: "住み替え", ...m });
     moves.sort((a, b) => a.age - b.age); // 同じ年齢なら入力順(sort は安定)
     const myPension = pensionOf(p);                         // 額面
@@ -275,8 +292,9 @@
           moveCash += (m.down || 0) + (m.closing || 0);
           const total = Math.max(0, m.price - m.down), pair = m.loanKind === "pair" && sp;
           const share = pair ? Math.max(0, Math.min(100, m.pairRatio == null ? 50 : m.pairRatio)) / 100 : 1;
-          const loans = [{ principal: total * share, rate: m.rate, years: m.years, startAge: age, holder: holder1 }];
-          if (pair) loans.push({ principal: total - total * share, rate: m.rate, years: m.years, startAge: age, holder: holder2 });
+          const hl = hlcOf(m.hlc, m.hlcKid);
+          const loans = [{ principal: total * share, rate: m.rate, years: m.years, startAge: age, holder: holder1, hlc: hl }];
+          if (pair) loans.push({ principal: total - total * share, rate: m.rate, years: m.years, startAge: age, holder: holder2, hlc: hl });
           cur = { kind: "own", loans, upkeep: m.upkeep, parking: m.parking || 0 };
         } else cur = { kind: "rent", rent: m.rent, parking: m.parking || 0 };
         moveNames.push(m.name || "住み替え");
@@ -292,6 +310,17 @@
       else {
         for (const l of cur.loans) if (age - l.startAge < l.years) housing += annualPayment(l.principal, l.rate, l.years);
         housing += (cur.upkeep + (cur.parking || 0) * 12) * infl;
+      }
+      // 住宅ローン控除: 年末残高×0.7%。債務者ごとに、その人の所得税・住民税(推定)が上限
+      let hlc = 0;
+      if (cur.kind === "own") {
+        const byWho = { me: 0, spouse: 0 };
+        for (const l of cur.loans) {
+          const k = age - l.startAge;
+          if (!l.hlc || k < 0 || k >= l.hlc.years || k >= l.years) continue;
+          byWho[l.holder] += Math.min(loanBalance(l.principal, l.rate, l.years, k + 1), l.hlc.limit) * 0.007;
+        }
+        hlc = Math.min(byWho.me, hlcTaxCap(salary)) + Math.min(byWho.spouse, hlcTaxCap(spouseSalary));
       }
       let child = 0;
       for (const c of p.children) {
@@ -328,7 +357,7 @@
       for (const x of buckets) if (x.amount > 0) { const i = x.amount * x.rate / 100; x.amount += i; invest += i; }
       let contrib = 0;
       for (const x of buckets) if (age < x.until && x.monthly > 0) { x.amount += x.monthly * 12; contrib += x.monthly * 12; }
-      const cashIn = salary + spouseSalary + pension + severance + benefit + insIncome + allowance;
+      const cashIn = salary + spouseSalary + pension + severance + benefit + insIncome + allowance + hlc;
       // 保険料: 生活費に含めていないものを、支出に足す(払い終える年齢まで。亡くなった方の保険は、発生年から止まる)
       let insurance = 0;
       for (const x of policies) {
@@ -357,7 +386,7 @@
       for (const c of changes) if ((c.who === "me" ? age : spouseAge) === c.from) names.push(c.name || "収入の変化");
       names.push(...moveNames, ...riskNames, ...carNames);
       rows.push({
-        age, spouseAge, salary, spouseSalary, pension, severance, invest, benefit, insIncome, allowance,
+        age, spouseAge, salary, spouseSalary, pension, severance, invest, benefit, insIncome, allowance, hlc,
         incomeTotal, living, housing, child, debt, eventCost, car: carCost, insurance, outgoTotal, contrib,
         net: incomeTotal - outgoTotal, assetChange, balance, cashBal, investBal: balance - cashBal, eventNames: names.join("、"),
       });

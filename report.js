@@ -312,7 +312,7 @@ function buildReport() {
       ["s", "年金(手取り)", r => r.pension],
       ...(tRows.some(r => r.benefit > 0.5) ? [["s", "遺族・障害年金", r => r.benefit]] : []),
       ...(tRows.some(r => r.insIncome > 0.5) ? [["s", "保険の給付", r => r.insIncome]] : []),
-      ...(tRows.some(r => r.allowance > 0.5) ? [["s", "児童手当", r => r.allowance]] : []), ["s", "退職金", r => r.severance], ["tot", "収入合計", r => r.incomeTotal],
+      ...(tRows.some(r => r.allowance > 0.5) ? [["s", "児童手当", r => r.allowance]] : []), ...(tRows.some(r => r.hlc > 0.5) ? [["s", "住宅ローン控除", r => r.hlc]] : []), ["s", "退職金", r => r.severance], ["tot", "収入合計", r => r.incomeTotal],
       ["sec out", "支出"],
       ["s", "生活費", r => r.living], ["s", "住居費", r => r.housing], ["s", "子ども費用", r => r.child], ["s", "ローン返済", r => r.debt],
       ["s", "イベント・その他", r => r.eventCost],
