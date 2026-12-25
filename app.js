@@ -610,6 +610,17 @@ $("eventForm").addEventListener("submit", ev => {
   state.events.push({ name: $("evName").value.trim(), age: parseInt($("evAge").value, 10), amount: parseFloat($("evAmount").value), repeat: "", until: 0 });
   ev.target.reset(); refresh();
 });
+// アプリを最新版にする: 保存済みの古いファイルを消して読み込み直す(入力したプランのデータは消えません)
+const verM = (document.querySelector('script[src*="app.js"]') || {}).src?.match(/v=(\d+)/);
+$("appVer").textContent = verM ? "バージョン " + verM[1] : "";
+$("updateApp").onclick = async () => {
+  $("updateApp").disabled = true; $("updateApp").textContent = "更新中…";
+  try {
+    if ("serviceWorker" in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  } catch (e) {}
+  location.replace(location.pathname + "?r=" + Date.now());
+};
 $("reset").onclick = () => { if (confirm("このプランの入力内容を初期値に戻します。よろしいですか?")) { state = merge(null); writeInputs(); refresh(); } };
 $("exportCsv").onclick = () => download("lifeplan-cashflow.csv", toCsv(result.rows), "text/csv;charset=utf-8");
 $("pdfBtn").onclick = () => exportPdf();
