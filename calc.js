@@ -107,7 +107,14 @@
   // 住宅ローン控除(目安): 年末のローン残高×0.7%を、新築は13年・中古は10年、所得税・住民税から差し引く。
   // 借入限度額は2024〜25年入居の目安(子育て世帯・若者夫婦世帯は上乗せ)。
   const HLC = { cert: [4500, 5000, 13], zeh: [3500, 4500, 13], eco: [3000, 4000, 13], used: [2000, 2000, 10] };
-  function hlcOf(kind, kid) { const t = HLC[kind]; return t ? { limit: kid ? t[1] : t[0], years: t[2] } : null; }
+  // 入居年による制度の違い(既に入居済みの持ち家用): "22"=2022〜23年入居(0.7%・限度額はやや低い)、"19"=2019〜21年入居(1%・11〜13年目は建物価格ベースの小さい方)
+  const HLC_OLD = { "22": { cert: 5000, zeh: 4500, eco: 4000, used: 2000, rate: 0.007 }, "19": { cert: 5000, zeh: 4000, eco: 4000, used: 4000, rate: 0.01, late: true } };
+  function hlcOf(kind, kid, era) {
+    const t = HLC[kind]; if (!t) return null;
+    const o = HLC_OLD[era];
+    if (o) return { limit: o[kind], years: t[2], rate: o.rate, late: !!o.late };
+    return { limit: kid ? t[1] : t[0], years: t[2], rate: 0.007 };
+  }
   // 手取りから、所得税+住民税のうち住宅ローン控除で戻せる上限(万円/年)をおおまかに推定する
   function hlcTaxCap(net) {
     const g = net / 0.8; // 手取り率8割として額面を推定
@@ -135,7 +142,7 @@
       const mode = h.ownMode === "auto" ? "auto" : "balance";
       const st = loanStatus({ mode, borrow: h.ownBorrow, borrowYear: h.ownBorrowYear, term: h.ownTerm, rate: h.ownRate, balance: h.ownLoan, years: h.ownYears }, nowYear);
       // 返済開始を「いまから k 年前」に置くことで、返済済みの年数がそのまま売却時の残債計算に使える
-      const ownHl = mode === "auto" ? hlcOf(h.ownHlc, h.ownHlcKid) : null;
+      const ownHl = mode === "auto" ? hlcOf(h.ownHlc, h.ownHlcKid, h.ownHlcEra) : null;
       cur = { kind: "own", loans: [{ ...mkLoan(st, h.ownRate, holder1), hlc: ownHl }], upkeep: h.ownMgmt * 12 + h.ownTax + h.ownRepair, parking: h.parking || 0 };
       if (h.ownPair && sp) {
         const st2 = loanStatus({ mode, borrow: h.ownBorrow2, borrowYear: h.ownBorrowYear2, term: h.ownTerm2, rate: h.ownRate2, balance: h.ownLoan2, years: h.ownYears2 }, nowYear);
@@ -319,7 +326,9 @@
         for (const l of cur.loans) {
           const k = age - l.startAge;
           if (!l.hlc || k < 0 || k >= l.hlc.years || k >= l.years) continue;
-          byWho[l.holder] += Math.min(loanBalance(l.principal, l.rate, l.years, k + 1), l.hlc.limit) * 0.007;
+          let amt = Math.min(loanBalance(l.principal, l.rate, l.years, k + 1), l.hlc.limit) * l.hlc.rate;
+          if (l.hlc.late && k >= 10) amt = Math.min(amt, l.principal * 0.02 / 3); // 11〜13年目は「建物価格×2%÷3」と比べて小さい方(建物価格は借入額で代用)
+          byWho[l.holder] += amt;
         }
         hlc = Math.min(byWho.me, hlcTaxCap(salary)) + Math.min(byWho.spouse, hlcTaxCap(spouseSalary));
       }
